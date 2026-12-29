@@ -201,6 +201,36 @@ export class MonitoringService {
     };
   }
 
+
+  getSystemHealth(): {
+    status: 'healthy' | 'degraded' | 'unhealthy';
+    metrics: {
+      avgResponseTime: number;
+      successRate: number;
+      cpu: number;
+      memory: number;
+      disk: number;
+      uptime: number;
+    };
+  } {
+    const status = this.getSystemStatus();
+    const checks = this.getHealthChecks();
+    const recent = this.getMetrics(10);
+    const avg = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+    const healthy = checks.filter(c => c.status === 'healthy').length;
+    return {
+      status: status.status,
+      metrics: {
+        avgResponseTime: avg(checks.map(c => c.responseTime)),
+        successRate: checks.length ? (healthy / checks.length) * 100 : 100,
+        cpu: avg(recent.map(m => m.cpu)),
+        memory: avg(recent.map(m => m.memory)),
+        disk: avg(recent.map(m => m.disk)),
+        uptime: recent.length ? recent[recent.length - 1].uptime : process.uptime()
+      }
+    };
+  }
+
   private cleanupOldData(): void {
     const cutoffTime = Date.now() - (24 * 60 * 60 * 1000); // 24 hours ago
     
