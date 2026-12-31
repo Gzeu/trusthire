@@ -10,6 +10,7 @@ const PROTECTED_API = [
   '/api/collaboration/reviews/create',
   '/api/collaboration/comments/add',
   '/api/collaboration/team/share',
+  '/api/admin',
   '/api/admin/',
 ];
 
