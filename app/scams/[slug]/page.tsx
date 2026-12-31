@@ -18,23 +18,32 @@ interface Props {
 }
 
 async function getReportBySlug(slug: string) {
-  const reports = await prisma.scamReport.findMany({
-    where: { status: 'approved' },
-  })
-  return reports.find(
-    (r) => toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`) === slug
-  ) ?? null
+  try {
+    const reports = await prisma.scamReport.findMany({
+      where: { status: 'approved' },
+    })
+    return reports.find(
+      (r) => toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`) === slug
+    ) ?? null
+  } catch {
+    return null
+  }
 }
 
 export async function generateStaticParams() {
-  const reports = await prisma.scamReport.findMany({
-    where: { status: 'approved' },
-    select: { id: true, recruiterName: true, company: true },
-    take: 1000,
-  })
-  return reports.map((r) => ({
-    slug: toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`),
-  }))
+  try {
+    const reports = await prisma.scamReport.findMany({
+      where: { status: 'approved' },
+      select: { id: true, recruiterName: true, company: true },
+      take: 1000,
+    })
+    return reports.map((r) => ({
+      slug: toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`),
+    }))
+  } catch {
+    // Database may be unavailable during CI builds; render routes on demand.
+    return []
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
