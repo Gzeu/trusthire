@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AssessmentInput } from '@/types';
+import { ValidationError } from '@/lib/error-handler';
 
 // Common schemas
 export const UrlSchema = z.string().url('Invalid URL format');
