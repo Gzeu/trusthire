@@ -34,7 +34,7 @@ export function EnhancedNavbar({ user, notifications = 0 }: EnhancedNavbarProps)
 
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: BarChart3 },
-    { name: 'Analysis', href: '/assess', icon: Brain },
+    { name: 'Assess', href: '/assess', icon: Brain },
     { name: 'Database', href: '/data', icon: Database },
     { name: 'Security', href: '/security', icon: Shield },
     { name: 'Activity', href: '/activity', icon: Activity },

@@ -16,19 +16,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/dashboard`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.6 },
   ]
 
-  // Dynamic scam pages
-  const reports = await prisma.scamReport.findMany({
-    where: { status: 'approved' },
-    select: { id: true, recruiterName: true, company: true, createdAt: true },
-    orderBy: { createdAt: 'desc' },
-  })
-
-  const scamRoutes: MetadataRoute.Sitemap = reports.map((r) => ({
-    url: `${baseUrl}/scams/${toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`)}`,
-    lastModified: r.createdAt,
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }))
+  // Dynamic scam pages (database may be unavailable during CI builds)
+  let scamRoutes: MetadataRoute.Sitemap = []
+  try {
+    const reports = await prisma.scamReport.findMany({
+      where: { status: 'approved' },
+      select: { id: true, recruiterName: true, company: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    })
+    scamRoutes = reports.map((r) => ({
+      url: `${baseUrl}/scams/${toSlug(`${r.recruiterName}-${r.company}-${r.id.slice(0, 6)}`)}`,
+      lastModified: r.createdAt,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    }))
+  } catch {
+    // Serve static routes only when the database is unreachable.
+  }
 
   return [...staticRoutes, ...scamRoutes]
 }
