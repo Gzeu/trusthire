@@ -87,14 +87,17 @@ export function validateApiKey(req: NextRequest): boolean {
   return true;
 }
 
-export function addSecurityHeaders(headers: Record<string, string>): Record<string, string> {
+export function addSecurityHeaders(headers: Record<string, string> = {}, nonce?: string): Record<string, string> {
+  const csp = nonce
+    ? `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'nonce-${nonce}'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`
+    : "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
   return {
-    ...headers,
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'X-XSS-Protection': '1; mode=block',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';",
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Content-Security-Policy': csp,
     ...headers
   };
 }

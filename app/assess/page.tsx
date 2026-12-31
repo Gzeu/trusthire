@@ -24,6 +24,45 @@ export default function AssessPage() {
   const [activeTab, setActiveTab] = useState('candidate');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [results, setResults] = useState(null);
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [repoUrl, setRepoUrl] = useState('');
+  const [candidateInfo, setCandidateInfo] = useState('');
+  const [validationError, setValidationError] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setValidationError('');
+    const unsafe = /<\s*script|javascript:|vbscript:|data:text\/html|on\w+\s*=/i;
+    if (activeTab === 'candidate') {
+      if (unsafe.test(candidateInfo)) {
+        setValidationError('Potentially unsafe input rejected.');
+        return;
+      }
+      if (linkedinUrl) {
+        try {
+          const parsed = new URL(linkedinUrl);
+          if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('bad protocol');
+        } catch {
+          setValidationError('Please enter a valid URL');
+          return;
+        }
+      }
+    }
+    if (activeTab === 'repository') {
+      if (!repoUrl) {
+        setValidationError('Please enter a valid URL');
+        return;
+      }
+      try {
+        const parsed = new URL(repoUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('bad protocol');
+      } catch {
+        setValidationError('Please enter a valid URL');
+        return;
+      }
+    }
+    handleAnalysis(activeTab);
+  };
 
   const handleAnalysis = async (type: string) => {
     setIsAnalyzing(true);
@@ -103,7 +142,8 @@ export default function AssessPage() {
 
         {/* Analysis Input */}
         <Card className="bg-gradient-to-r from-slate-800 to-slate-900 border-slate-700 mb-8">
-          <div className="p-8">
+          <form onSubmit={handleSubmit} className="p-8">
+            {validationError && <p role="alert" className="mb-4 text-sm text-red-400">{validationError}</p>}
             {activeTab === 'candidate' && (
               <div className="space-y-6">
                 <div>
@@ -112,6 +152,8 @@ export default function AssessPage() {
                     Candidate Information
                   </label>
                   <textarea
+                    value={candidateInfo}
+                    onChange={e => setCandidateInfo(e.target.value)}
                     className="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     rows={4}
                     placeholder="Enter candidate details, resume, or profile information..."
@@ -137,6 +179,8 @@ export default function AssessPage() {
                       type="url"
                       className="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       placeholder="https://linkedin.com/in/username"
+                      value={linkedinUrl}
+                      onChange={e => setLinkedinUrl(e.target.value)}
                     />
                   </div>
                 </div>
@@ -235,8 +279,8 @@ export default function AssessPage() {
 
             {/* Analyze Button */}
             <div className="flex justify-center">
-              <Button
-                onClick={() => handleAnalysis(activeTab)}
+              <button
+                type="submit"
                 disabled={isAnalyzing}
                 className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-4 text-lg font-semibold"
               >
@@ -251,9 +295,9 @@ export default function AssessPage() {
                     Start AI Analysis
                   </>
                 )}
-              </Button>
+              </button>
             </div>
-          </div>
+          </form>
         </Card>
 
         {/* Results */}

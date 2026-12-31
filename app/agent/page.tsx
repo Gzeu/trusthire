@@ -1,139 +1,269 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Database, ArrowLeft, Home, BarChart3 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+
+type Tab = 'control' | 'personality' | 'memory' | 'analytics';
+
+interface AgentData {
+  agent?: { name?: string; status?: string; running?: boolean; currentTasks?: number };
+  memory?: Record<string, unknown>;
+  personality?: { traits?: Record<string, number>; [key: string]: unknown };
+  soul?: Record<string, unknown>;
+  capabilities?: string[];
+  supportedTaskTypes?: string[];
+  statistics?: Record<string, number>;
+  performance?: Record<string, number>;
+  activity?: { timestamp: string; event: string }[];
+  [key: string]: unknown;
+}
+
+const CAPABILITIES = [
+  'autonomous_analysis',
+  'threat_detection',
+  'vulnerability_scanning',
+  'learning',
+  'documentation',
+  'security_analysis',
+];
+
+const TASK_TYPES = ['security_analysis', 'threat_hunting', 'documentation', 'learning'];
 
 export default function AgentPage() {
-  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('control');
+  const [data, setData] = useState<AgentData>({});
+  const [showForm, setShowForm] = useState(false);
+  const [taskType, setTaskType] = useState('');
+  const [priority, setPriority] = useState('medium');
+  const [formError, setFormError] = useState('');
+  const [command, setCommand] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
+
+  const fetchStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/ai/agent?view=status', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) setData(json.data || {});
+      }
+    } catch {
+      // Polling errors are non-fatal
+    }
+  }, []);
 
   useEffect(() => {
-    // Redirect to main page after 3 seconds
-    const timer = setTimeout(() => {
-      router.push('/');
-    }, 3000);
+    fetchStatus();
+    const timer = setInterval(fetchStatus, 4000);
+    return () => clearInterval(timer);
+  }, [fetchStatus]);
 
-    return () => clearTimeout(timer);
-  }, [router]);
+  const postAction = async (payload: Record<string, unknown>) => {
+    try {
+      const res = await fetch('/api/ai/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setStatusMessage(json.data?.message || '');
+        await fetchStatus();
+      }
+    } catch {
+      // Keep UI responsive on network errors
+    }
+  };
+
+  const submitTask = async () => {
+    if (!taskType) {
+      setFormError('Task type is required');
+      return;
+    }
+    setFormError('');
+    await postAction({ action: 'add_task', taskType, priority, data: { timestamp: new Date().toISOString() } });
+    setShowForm(false);
+    setTaskType('');
+  };
+
+  const stats = data.statistics || {};
+  const status = data.agent?.status || 'stopped';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-6 flex items-center justify-center">
-      <div className="max-w-2xl mx-auto text-center">
-        {/* Icon and Message */}
-        <div className="mb-8">
-          <div className="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Database className="w-12 h-12 text-blue-600" />
-          </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Page Moved</h1>
-          <p className="text-xl text-gray-600 mb-6">
-            The agent functionality has been moved to the main TrustHire Data System.
+    <main className="min-h-screen bg-slate-50 p-6 text-slate-900">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <header>
+          <h1 className="text-3xl font-bold">Autonomous AI Agent</h1>
+          <p className="text-slate-600 mt-2">
+            Advanced AI agent with personality, memory, and autonomous capabilities
           </p>
-          <p className="text-lg text-gray-500 mb-8">
-            You will be redirected automatically in 3 seconds...
-          </p>
-        </div>
+        </header>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-          <button
-            onClick={() => router.push('/')}
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            <Home className="w-5 h-5" />
-            Go Home
-          </button>
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-          >
-            <BarChart3 className="w-5 h-5" />
-            Dashboard
-          </button>
-          <button
-            onClick={() => router.back()}
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Go Back
-          </button>
-        </div>
-
-        {/* Information Card */}
-        <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
-          <h2 className="text-2xl font-semibold text-gray-900 mb-6">TrustHire Data System</h2>
-          <div className="text-left space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>
-              <div>
-                <p className="text-gray-900 font-medium">Real Data Collection</p>
-                <p className="text-gray-600 text-sm mt-1">Collect and process real recruitment, company, and candidate data</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-green-600 rounded-full mt-2"></div>
-              <div>
-                <p className="text-gray-900 font-medium">Data Validation</p>
-                <p className="text-gray-600 text-sm mt-1">Validate and clean data with quality scoring</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-purple-600 rounded-full mt-2"></div>
-              <div>
-                <p className="text-gray-900 font-medium">Analytics & Export</p>
-                <p className="text-gray-600 text-sm mt-1">Generate insights and export data in multiple formats</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-2 h-2 bg-orange-600 rounded-full mt-2"></div>
-              <div>
-                <p className="text-gray-900 font-medium">Enterprise Security</p>
-                <p className="text-gray-600 text-sm mt-1">API authentication, rate limiting, and monitoring</p>
-              </div>
-            </div>
+        <section className="bg-white rounded-xl border p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span data-testid="agent-status" className="px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+              {status}
+            </span>
+            <span data-testid="agent-name" className="font-semibold">
+              {data.agent?.name || 'TrustHire Autonomous Agent'}
+            </span>
           </div>
-
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Available API Endpoints:</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-              <div className="flex items-center space-x-2">
-                <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-mono rounded">POST</span>
-                <code className="text-sm text-gray-700">/api/data/collect</code>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="px-2 py-1 bg-green-100 text-green-700 text-xs font-mono rounded">POST</span>
-                <code className="text-sm text-gray-700">/api/data/validate</code>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-mono rounded">POST</span>
-                <code className="text-sm text-gray-700">/api/data/analytics</code>
-              </div>
-              <div className="flex items-center space-x-2">
-                <span className="px-2 py-1 bg-orange-100 text-orange-700 text-xs font-mono rounded">POST</span>
-                <code className="text-sm text-gray-700">/api/data/export</code>
-              </div>
-            </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => postAction({ action: 'start' })} className="px-4 py-2 bg-green-600 text-white rounded-lg">
+              Start Agent
+            </button>
+            <button type="button" onClick={() => postAction({ action: 'stop' })} className="px-4 py-2 bg-red-600 text-white rounded-lg">
+              Stop Agent
+            </button>
           </div>
+          {statusMessage && <p className="text-sm text-slate-600 w-full">{statusMessage}</p>}
+        </section>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-500 mb-2">
-              For complete API documentation, see:
-            </p>
-            <a 
-              href="/API_USAGE.md" 
-              className="text-blue-600 hover:text-blue-700 font-medium text-sm"
-              target="_blank"
+        <nav className="flex gap-2 border-b pb-2">
+          {(['control', 'personality', 'memory', 'analytics'] as Tab[]).map(t => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`px-4 py-2 rounded-t-lg capitalize ${tab === t ? 'bg-blue-600 text-white' : 'bg-slate-100'}`}
             >
-              API_USAGE.md
-            </a>
-          </div>
-        </div>
+              {t}
+            </button>
+          ))}
+        </nav>
 
-        {/* Footer Info */}
-        <div className="mt-12 text-sm text-gray-500">
-          <p className="mb-2">TrustHire has been simplified to focus on real data processing.</p>
-          <p className="font-medium">TrustHire Data System - Real Data Collection & Processing</p>
-        </div>
+        {tab === 'control' && (
+          <div className="space-y-6">
+            <section className="bg-white rounded-xl border p-5">
+              <h2 className="text-xl font-semibold mb-4">Agent Control</h2>
+              <div className="flex flex-wrap gap-3 items-center">
+                {!showForm ? (
+                  <button type="button" onClick={() => setShowForm(true)} className="px-4 py-2 bg-blue-600 text-white rounded-lg">
+                    Add Task
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => { setShowForm(false); setFormError(''); }} className="px-4 py-2 bg-slate-200 rounded-lg">
+                    Close Task Form
+                  </button>
+                )}
+                <div className="flex gap-2 flex-1 min-w-[260px]">
+                  <input
+                    type="text"
+                    placeholder="Enter a custom command"
+                    value={command}
+                    onChange={e => setCommand(e.target.value)}
+                    className="border rounded-lg px-3 py-2 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => postAction({ action: 'custom_command', data: { command: command || 'status', parameters: {}, context: {} } })}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg"
+                  >
+                    Execute
+                  </button>
+                </div>
+              </div>
+              {showForm && (
+                <div className="mt-4 p-4 bg-slate-50 rounded-lg space-y-3">
+                  {formError && <p className="text-red-600 text-sm">{formError}</p>}
+                  <div className="flex flex-wrap gap-3">
+                    <select name="taskType" value={taskType} onChange={e => setTaskType(e.target.value)} className="border rounded-lg px-3 py-2">
+                      <option value="">Select task type</option>
+                      {TASK_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                    <select name="priority" value={priority} onChange={e => setPriority(e.target.value)} className="border rounded-lg px-3 py-2">
+                      <option value="low">low</option>
+                      <option value="medium">medium</option>
+                      <option value="high">high</option>
+                    </select>
+                    <button type="button" onClick={submitTask} className="px-4 py-2 bg-blue-600 text-white rounded-lg">
+                      Add Task
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-white border rounded-xl p-4"><p className="text-sm text-slate-500">Tasks Completed</p><p className="text-2xl font-bold">{stats.tasksCompleted ?? 0}</p></div>
+              <div className="bg-white border rounded-xl p-4"><p className="text-sm text-slate-500">Analyses Performed</p><p className="text-2xl font-bold">{stats.analysesPerformed ?? 0}</p></div>
+              <div className="bg-white border rounded-xl p-4"><p className="text-sm text-slate-500">Discoveries Made</p><p className="text-2xl font-bold">{stats.discoveriesMade ?? 0}</p></div>
+              <div className="bg-white border rounded-xl p-4"><p className="text-sm text-slate-500">Uptime</p><p className="text-2xl font-bold">{stats.uptimeSeconds ?? 0}s</p></div>
+            </section>
+          </div>
+        )}
+
+        {tab === 'personality' && (
+          <section className="bg-white rounded-xl border p-5 space-y-4">
+            <h2 className="text-xl font-semibold">Agent Personality</h2>
+            <div>
+              <h3 className="font-semibold">Basic Information</h3>
+              <p className="text-slate-600">{data.agent?.name || 'TrustHire Autonomous Agent'}</p>
+            </div>
+            <div>
+              <h3 className="font-semibold">Personality Traits</h3>
+              <ul className="list-disc pl-5 text-sm">
+                {Object.entries(data.personality?.traits || { analytical: 0.9, cautious: 0.85, creative: 0.7 }).map(([k, v]) => (
+                  <li key={k}>{k}: {String(v)}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold">Capabilities</h3>
+              <ul className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+                {(data.capabilities?.length ? data.capabilities : CAPABILITIES).map(c => (
+                  <li key={c} className="bg-slate-100 rounded px-3 py-1 font-mono">{c}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {tab === 'memory' && (
+          <section className="bg-white rounded-xl border p-5 space-y-4">
+            <h2 className="text-xl font-semibold">Agent Memory</h2>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="bg-slate-50 rounded-lg p-4">
+                <h3 className="font-semibold">Short-term Memory</h3>
+                <p>Conversations: {(data.memory?.conversations as number) ?? 0}</p>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-4">
+                <h3 className="font-semibold">Long-term Memory</h3>
+                <p>Current Tasks: {data.agent?.currentTasks ?? 0}</p>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-4">
+                <h3 className="font-semibold">Episodic Memory</h3>
+                <p>Recent Findings: {(data.memory?.recentFindings as string[] | undefined)?.length ?? 0}</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === 'analytics' && (
+          <section className="bg-white rounded-xl border p-5 space-y-4">
+            <h2 className="text-xl font-semibold">Agent Analytics</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <h3 className="font-semibold">Performance Metrics</h3>
+                <p>Tasks Completed: {stats.tasksCompleted ?? 0}</p>
+                <p>Analyses Performed: {stats.analysesPerformed ?? 0}</p>
+                <p>Learning Events: {stats.learningEvents ?? 0}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Activity Timeline</h3>
+                <ul className="text-sm space-y-1">
+                  {(data.activity || []).slice(0, 8).map((a, i) => (
+                    <li key={i}>{a.timestamp} — {a.event}</li>
+                  ))}
+                  {!data.activity?.length && <li>No activity yet</li>}
+                </ul>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold">Learning Events</h3>
+              <p>{stats.learningEvents ?? 0} recorded</p>
+            </div>
+          </section>
+        )}
       </div>
-    </div>
+    </main>
   );
 }
