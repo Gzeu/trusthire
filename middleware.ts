@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit, addSecurityHeaders, logSecurityEvent } from '@/lib/security/api-security';
 
 const RATE_LIMITED = [
-  { prefix: '/api/data/', key: (p: string) => `data-${p.split('/')[3] || 'default'}`, max: 100 },
-  { prefix: '/api/health', key: () => 'health', max: 15 },
+  { prefix: '/api/data/', key: () => 'mw-data' },
+  { prefix: '/api/health', key: () => 'health' },
 ];
 
 const PROTECTED_API = [
@@ -20,6 +20,15 @@ export async function middleware(req: NextRequest) {
 
   // Protect sensitive API endpoints: require an authenticated identity/admin secret
   if (PROTECTED_API.some(p => path === p || (p.endsWith('/') && path.startsWith(p)))) {
+    const wantsHtml = (req.headers.get('accept') || '').includes('text/html');
+    if (path === '/api/admin' && wantsHtml) {
+      const url = req.nextUrl.clone();
+      url.pathname = '/login';
+      url.search = '?denied=1';
+      const redirect = NextResponse.redirect(url);
+      Object.entries(headers).forEach(([k, v]) => redirect.headers.set(k, v));
+      return redirect;
+    }
     const authorized = !!(req.headers.get('x-user-id') || req.headers.get('x-admin-secret') || req.headers.get('authorization'));
     if (!authorized) {
       logSecurityEvent('UNAUTHORIZED_ACCESS', { path }, req);

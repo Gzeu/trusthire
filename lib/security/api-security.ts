@@ -13,6 +13,8 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
   'data-validate': { windowMs: 60 * 1000, maxRequests: 20 }, // 20 requests per minute
   'data-analytics': { windowMs: 60 * 1000, maxRequests: 30 }, // 30 requests per minute
   'data-export': { windowMs: 60 * 1000, maxRequests: 5 }, // 5 requests per minute
+  'health': { windowMs: 60 * 1000, maxRequests: 15 }, // health probes
+  'mw-data': { windowMs: 60 * 1000, maxRequests: 600 }, // coarse middleware guard; routes enforce their own limits
   'default': { windowMs: 60 * 1000, maxRequests: 100 }, // 100 requests per minute
 };
 

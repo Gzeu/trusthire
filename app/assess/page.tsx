@@ -111,7 +111,7 @@ export default function AssessPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-white mb-4">AI Analysis Center</h1>
+          <h1 className="text-4xl font-bold text-white mb-4">AI Assessment Center</h1>
           <p className="text-xl text-gray-300 max-w-3xl mx-auto">
             Comprehensive AI-powered analysis for candidates, repositories, and security threats
           </p>
@@ -142,7 +142,7 @@ export default function AssessPage() {
 
         {/* Analysis Input */}
         <Card className="bg-gradient-to-r from-slate-800 to-slate-900 border-slate-700 mb-8">
-          <form onSubmit={handleSubmit} className="p-8">
+          <form onSubmit={handleSubmit} noValidate className="p-8">
             {validationError && <p role="alert" className="mb-4 text-sm text-red-400">{validationError}</p>}
             {activeTab === 'candidate' && (
               <div className="space-y-6">

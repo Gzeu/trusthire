@@ -33,37 +33,30 @@ export function getMemoryUsage() {
 }
 
 export async function checkAPIHealth(): Promise<{ collect: boolean; validate: boolean; analytics: boolean; export: boolean }> {
-  const baseUrl = process.env.NODE_ENV === 'production' 
-    ? 'https://trusthire.vercel.app' 
-    : 'http://localhost:3000';
-  
-  const apis = ['collect', 'validate', 'analytics', 'export'];
-  const results: { collect: boolean; validate: boolean; analytics: boolean; export: boolean } = {
-    collect: false,
-    validate: false,
-    analytics: false,
-    export: false
-  };
-  
-  for (const api of apis) {
+  // These data routes are POST-only; probe their liveness with a minimal POST
+  // and treat 400/405/429 as "mounted and responding" (never 404/5xx).
+  const apis = ['collect', 'validate', 'analytics', 'export'] as const;
+  const base = process.env.HEALTH_PROBE_BASE_URL || 'http://127.0.0.1:3000';
+  const probes = apis.map(async (api) => {
     try {
-      const response = await fetch(`${baseUrl}/api/data/${api}`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' }
+      const response = await fetch(`${base}/api/data/${api}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(1500),
       });
-      if (api === 'collect') results.collect = response.ok;
-      else if (api === 'validate') results.validate = response.ok;
-      else if (api === 'analytics') results.analytics = response.ok;
-      else if (api === 'export') results.export = response.ok;
-    } catch (error) {
-      if (api === 'collect') results.collect = false;
-      else if (api === 'validate') results.validate = false;
-      else if (api === 'analytics') results.analytics = false;
-      else if (api === 'export') results.export = false;
+      return [api, response.status !== 404 && response.status < 500] as const;
+    } catch {
+      return [api, false] as const;
     }
-  }
-  
-  return results;
+  });
+  const results = await Promise.all(probes);
+  return {
+    collect: results[0][1],
+    validate: results[1][1],
+    analytics: results[2][1],
+    export: results[3][1],
+  };
 }
 
 export function getDatabaseStats() {

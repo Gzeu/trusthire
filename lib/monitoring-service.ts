@@ -238,9 +238,13 @@ export class MonitoringService {
   }
 
   public getSystemHealth(): { status: 'healthy' | 'degraded' | 'unhealthy'; metrics: { avgResponseTime: number; successRate: number; activeUsers: number; threatDetectionRate: number } } {
+    // Cache/Redis is an optional performance layer: its loss degrades but does
+    // not make the API unhealthy. Core services ('api', 'autonomous-system')
+    // determine the hard health status.
     const checks = Array.from(this.healthChecks.values());
-    const unhealthy = checks.filter(c => c.status === 'unhealthy').length;
-    const degraded = checks.filter(c => c.status === 'degraded').length;
+    const critical = checks.filter(c => c.service === 'api' || c.service === 'autonomous-system');
+    const unhealthy = critical.filter(c => c.status === 'unhealthy').length;
+    const degraded = checks.filter(c => c.status === 'degraded' || c.service === 'redis').length;
     const status = unhealthy > 0 ? 'unhealthy' : (degraded > 0 || this.getAlerts(false).length > 2 ? 'degraded' : 'healthy');
     const recent = this.metrics.slice(-20);
     const avgCpu = recent.length ? recent.reduce((a, b) => a + b.cpu, 0) / recent.length : 12;
