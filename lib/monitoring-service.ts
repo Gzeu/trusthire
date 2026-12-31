@@ -241,7 +241,7 @@ export class MonitoringService {
     const checks = Array.from(this.healthChecks.values());
     const unhealthy = checks.filter(c => c.status === 'unhealthy').length;
     const degraded = checks.filter(c => c.status === 'degraded').length;
-    const status = unhealthy > 0 ? 'unhealthy' : (degraded > 0 || this.getActiveAlerts().length > 2 ? 'degraded' : 'healthy');
+    const status = unhealthy > 0 ? 'unhealthy' : (degraded > 0 || this.getAlerts(false).length > 2 ? 'degraded' : 'healthy');
     const recent = this.metrics.slice(-20);
     const avgCpu = recent.length ? recent.reduce((a, b) => a + b.cpu, 0) / recent.length : 12;
     return {
